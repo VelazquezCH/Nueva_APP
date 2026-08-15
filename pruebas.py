@@ -25,7 +25,8 @@ def nombre_tabla():
     print(columnas)
 
 def consulta(cod):
-    cursor = obtener_conexion_db()
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
     # conn = sqlite3.connect("D:\\proyecto\\Nueva_APP\\DB.db")
     # cursor = conn.cursor()
     cursor.execute("SELECT * FROM stock WHERE ID_stock = ?", (cod,))
@@ -34,7 +35,8 @@ def consulta(cod):
     return resultado
 
 def nombre_de_tablas():
-    cursor = obtener_conexion_db()
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
     #cursor.execute("INSERT INTO ventas ")
     cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';")
     resultado = cursor.fetchall()
@@ -47,7 +49,8 @@ def info_tabla(tabla):
                     notnull: 1 si no permite valores nulos, 0 si lo permite
                     dflt_values: valor por defecto.
                     pk: 1 si forma parte de la clave primaria 0 si no."""
-    cursor = obtener_conexion_db()
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
     cursor.execute(f"PRAGMA table_info( {tabla} ) ;")
     resultado = cursor.fetchall()
     for col in resultado:
@@ -65,8 +68,26 @@ def insert_venta(fecha_hora, medio_pago, total):
     print(f"El ID de la venta creada es: {ultimo_id}")
     return ultimo_id
 
-def venta_producto(ID_venta, ID_producto, cantidad,precio):
+def venta_producto(ID_venta, ID_producto, cantidad, precio):
     """hice este codigo para probrar el commit usando la funcion obtener_conexion_db()"""
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO venta_producto ('ID_venta', 'ID_producto', 'cantidad', 'precio') VALUES (?,?,?,?);",(ID_venta,ID_producto, cantidad, precio))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def reduccion_stock(ID_producto, cantidad):#ID_stock ID_producto, cantidad
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
+    cursor.execute(f"UPDATE stock SET cantidad = cantidad - {cantidad} WHERE ID_producto = {ID_producto}")
+    conn.commit()
+    cursor.execute("SELECT * FROM stock WHERE ID_producto = ?;", (ID_producto,))
+    resultado = cursor.fetchall()
+    print(resultado)
+    conn.close()
+    
+
     # conn = obtener_conexion_db()
     # cursor = conn.cursor()
 
@@ -84,10 +105,10 @@ def venta_producto(ID_venta, ID_producto, cantidad,precio):
 
 
 #print(consulta(3))
-#nombre_de_tablas()
-#info_tabla("venta_producto")
+# nombre_de_tablas()
+# info_tabla("stock")
 fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-venta_producto(fecha_hora,1, 1234, 123)
+# venta_producto(fecha_hora,1, 1234, 123)
 #insert_venta(fecha_hora,1,1234.34)
 # conn = sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db")
 # cursor = conn.cursor()
@@ -95,6 +116,6 @@ venta_producto(fecha_hora,1, 1234, 123)
 # conn.commit()
 # cursor.close()
 # conn.close()
-
+reduccion_stock(9,2)
 
 
