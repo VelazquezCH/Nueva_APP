@@ -82,9 +82,6 @@ def reduccion_stock(ID_producto, cantidad):#ID_stock ID_producto, cantidad
     cursor = conn.cursor()
     cursor.execute(f"UPDATE stock SET cantidad = cantidad - {cantidad} WHERE ID_producto = {ID_producto}")
     conn.commit()
-    cursor.execute("SELECT * FROM stock WHERE ID_producto = ?;", (ID_producto,))
-    resultado = cursor.fetchall()
-    print(resultado)
     conn.close()
     
 
