@@ -5,12 +5,12 @@ from report_error import escribir_error
 from datetime import datetime
 
 def obtener_conexion_db():
-    with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
-        cursor = conn.cursor()
-    return cursor
+    with sqlite3.connect("DB.db") as conn:        
+        return conn
 
 def consulta(cod):
-    cursor = obtener_conexion_db()
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
     # conn = sqlite3.connect("D:\\proyecto\\Nueva_APP\\DB.db")
     # cursor = conn.cursor()
     cursor.execute("SELECT * FROM productos WHERE codigo = ?", (cod,))
@@ -19,7 +19,7 @@ def consulta(cod):
     return resultado
 
 def insertar(datos):
-    with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+    with sqlite3.connect("DB.db") as conn:
         cursor = conn.cursor()
     resultado = consulta(datos[0])
     if resultado is None:
@@ -32,7 +32,7 @@ def insertar(datos):
 def insertar_stock(cod, cantidad, precio):
     fecha_hora = datetime.now()
     # Todo lo que use la base de datos DEBE estar dentro del 'with'
-    with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+    with sqlite3.connect("DB.db") as conn:
         cursor = conn.cursor()
         
         # 1. Obtenemos el ID del último producto insertado en esta sesión
@@ -54,7 +54,7 @@ def insertar_stock(cod, cantidad, precio):
         # Al salir del bloque 'with', se hace el COMMIT automáticamente
 
 def modificar_stock(cod, cantidad):
-     with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+     with sqlite3.connect("DB.db") as conn:
         fecha_hora = datetime.now()
         cursor = conn.cursor()
         cursor.execute("SELECT ID_producto FROM productos WHERE codigo = ?", (cod,))
@@ -66,7 +66,7 @@ def modificar_stock(cod, cantidad):
 
 def consultar_inventario():
     try:
-        with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+        with sqlite3.connect("DB.db") as conn:
             cursor = conn.cursor()
     except Exception as e:
         messagebox.showerror("Error", "No se pudo establecer conexion a la base de datos")
@@ -88,7 +88,7 @@ SET marca = ?, nombre = ?, precio = ?, categoria = ?
 WHERE codigo = ?;
 """ 
     try:
-        with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+        with sqlite3.connect("DB.db") as conn:
             cursor = conn.cursor()
     except Exception as e:
         messagebox.showerror("Error", "No se pudo establecer conexion a la base de datos")
@@ -108,7 +108,7 @@ def agregar_stock(cod, cant):
 SET cantidad = ? 
 WHERE ID_producto = (SELECT ID_producto FROM productos WHERE codigo = ?);"""
     try:
-        with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+        with sqlite3.connect("DB.db") as conn:
             cursor = conn.cursor()
     except Exception as e:
         messagebox.showerror("Error", "No se pudo establecer conexion a la base de datos")
@@ -118,25 +118,51 @@ WHERE ID_producto = (SELECT ID_producto FROM productos WHERE codigo = ?);"""
     conn.commit()
 
 
-dato = consulta(1)
 
-print(dato)
-for n in dato:
-    print(n)
-print(datetime.now())
 
-with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+
+
+def insert_venta(fecha_hora, medio_pago, total, efectivo, transferencia ):    
+    conn = sqlite3.connect("DB.db")
     cursor = conn.cursor()
-    cursor.execute("SELECT ID_movimiento from movimiento_stock where fecha = ?;", ('2026-03-08 22:09:18.833472',))
-    dato = cursor.fetchall()
-    print("El ID de la consulta es: ", dato[0][0])
+    cursor.execute("INSERT INTO venta('fecha', 'medio_pago', 'total', 'efectivo', 'transferencia') values(?, ?, ?, ?, ?)", (fecha_hora, medio_pago, total, efectivo, transferencia))
+    ultimo_id = cursor.lastrowid #En este caso devuelve el id de la ultima ejecucion.
+    conn.commit()
+    conn.close()
+    print(f"El ID de la venta creada es: {ultimo_id}")
+    return ultimo_id
+
+def venta_producto(ID_venta, ID_producto, cantidad, precio):
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO venta_producto ('ID_venta', 'ID_producto', 'cantidad', 'precio') VALUES (?,?,?,?);",(ID_venta,ID_producto, cantidad, precio))
+    conn.commit()
+    conn.close()
+
+def reduccion_stock(ID_producto, cantidad):#ID_stock ID_producto, cantidad
+    conn = obtener_conexion_db()
+    cursor = conn.cursor()
+    cursor.execute(f"UPDATE stock SET cantidad = cantidad - {cantidad} WHERE ID_producto = {ID_producto}")
+    conn.commit()
+    conn.close()
 
 
 
 
 
 
+# dato = consulta(1)
 
+# print(dato)
+# for n in dato:
+#     print(n)
+# # print(datetime.now())
+
+# with sqlite3.connect("DB.db") as conn:
+#     cursor = conn.cursor()
+#     cursor.execute("SELECT ID_movimiento from movimiento_stock where fecha = ?;", ('2026-03-08 22:09:18.833472',))
+#     dato = cursor.fetchall()
+#     print("El ID de la consulta es: ", dato[0][0])
 
 
 

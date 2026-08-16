@@ -1,12 +1,14 @@
 import sys
 import tkinter as tk
 from tkinter import messagebox, ttk
-from consultas_sqlite import consulta, consultar_inventario, obtener_conexion_db
+from consultas_sqlite import consulta, consultar_inventario, obtener_conexion_db, insert_venta, venta_producto, reduccion_stock
 from datetime import datetime
 # from verificar.al_cambiar_foco_cursor import pasar_int, pasar_float, validar_numero_float, validar_numero_int
 # from utilidades.utilidades import suma_total, funcion_label_total
 
 """Linea 104, comenzar a realizar evento para el boton confirmar compra, guardar la venta, productos descointar del stock"""
+
+"""linea 77 para modificar precio del producto en la tabla stock."""
 
 
 def main():
@@ -92,7 +94,7 @@ def main():
             return messagebox.showinfo(title="Aviso", message="Debe selecionar un producto a modificar.")
 
     def confirmar(treeview, entry_nombre_cliente, label_total_1, 
-                label_total, label_vuelto, entry_efectivo):
+                label_total, label_vuelto, entry_efectivo, radiobuton_var):
         """Recorre treeview para obtener los datos y guardar en la db, ventas y stock"""
         conn = obtener_conexion_db()
         cursor = conn.cursor()
@@ -100,7 +102,13 @@ def main():
             fecha_hora = datetime.now()
             total = suma_total(treeview)
             nombre = entry_nombre_cliente.get()
-            #id_venta = insert_venta(cursor, nombre, fecha_hora, total)
+            tipo_pago = radiobuton_var.get()
+            monto = calcular_con_transferencia(radiobuton_var, 
+                suma_total(treeview_tabla_principal), 
+                entry_efectivo, label_total, label_vuelto)
+            efectivo = monto[2]
+            transferencia = monto[1]
+            id_venta = insert_venta(fecha_hora, tipo_pago, total,  efectivo, transferencia)
 
             for row in treeview.get_children():
                 values = treeview.item(row, "values")
@@ -108,8 +116,8 @@ def main():
                 cantidad = values[2]
                 precio = values[3].replace("$","").replace(",","").strip()
                 precio = float(precio)
-                insert_venta_producto(cursor, id_venta,id_producto, cantidad, precio)
-                reducir_stock(cursor, cantidad, id_producto)
+                venta_producto(id_venta,id_producto, cantidad, precio)
+                reduccion_stock(id_producto, cantidad)
             conn.commit()
             limpiar_treeview(treeview)
             label_cero(label_total_1, label_total, label_vuelto, entry_efectivo)
@@ -154,25 +162,25 @@ def main():
             resultado = monto - total
             label_total.config(text=f"Total: ${total:,.2f}")
             label_vuelto.config(text=f"Vuelto: ${resultado:,.2f}")
-            return total
+            return total, 0, monto
 
-        elif seleccion == 2:
+        elif seleccion == 3:
             if not monto > 0:
                 messagebox.showinfo("Aviso", message="El monto debe ser mayor.")
                 return
             resultado_efectivo = total - monto
             resultado_transferencia = resultado_efectivo + (resultado_efectivo * porcentaje / 100)
-            label_total.config(text=f"Fatal: ${resultado_efectivo:,.2f}")
+            label_total.config(text=f"Falta: ${resultado_efectivo:,.2f}")
             label_vuelto.config(text=f"Transferencia: ${resultado_transferencia:,.2f}")
-            return resultado_efectivo, resultado_transferencia
+            return resultado_efectivo, resultado_transferencia, monto
 
-        elif seleccion == 3:
+        elif seleccion == 2:
             resultado_transferencia = total + (total * porcentaje / 100)
             label_total.config(text=f"Total: ${total:,.2f}")
             label_vuelto.config(text=f"Transferencia: ${resultado_transferencia:,.2f}")
             monto_entry.delete(0,tk.END)
             monto_entry.insert(0,0)
-            return 0, resultado_transferencia
+            return 0, resultado_transferencia, monto
         
 #---------------------------------------------------------------------------------------------------------------        
 
@@ -271,14 +279,25 @@ def main():
         
     root = tk.Tk()
     root.title("Comercio Laura")
+    
+    #Configurar dimensiones estándar (Ancho x Alto)
+    root.geometry("1400x550")
+    
+    #activar modo Follscreen
+    root.attributes('-fullscreen', True)
+
+    #función para alternar o salir de pantalla completa
+    def toggle_fullscreen(event=None):
+        estado_actual = root.attributes("-fullscreen")
+        root.attributes("-fullscreen", not estado_actual)
+    
+    #Opcional: Para poder salir de la pantalla completa
+    root.bind("<Escape>", toggle_fullscreen)
 
     # --------------------------Crear barra de menú--------------------------
     barra_menu = tk.Menu(root)
     root.config(menu=barra_menu)
-    #activar modo Follscreen
-    root.attributes('-fullscreen', True)
-    #Opcional: Para poder salir de la pantalla completa
-    root.bind("<Escape>", lambda event: root.attributes("-fullscreen", False))
+    
 
     #--------------------------Menú de acciones--------------------------7797470008935
     
@@ -329,7 +348,7 @@ def main():
     boton_quitar = ttk.Button(root, text="Quitar", command= lambda:quitar_select(treeview_tabla_principal, label_total_1))
     boton_quitar.grid(row= 2, column=3, padx=10, pady=10)
 
-    boton_confirmar = ttk.Button(root, text="Confirmar")
+    boton_confirmar = ttk.Button(root, text="Confirmar", command=lambda:confirmar(treeview_tabla_principal, entry_nombre_cliente, label_total_1, label_total, label_vuelto, entry_efectivo, radiobuton_var ))
     boton_confirmar.grid(row= 2, column=4, padx=10, pady=10)
 
     boton_cancelar = ttk.Button(root, text="Cancelar", command= lambda:button_cancelar(treeview_tabla_principal,label_total_1, label_total, label_vuelto, entry_efectivo))
@@ -364,12 +383,12 @@ def main():
 
     
     radiobuton_efectivo_transferencia = ttk.Radiobutton(root, text="Efectivo-tranferencia", 
-                variable=radiobuton_var, value=2)
+                variable=radiobuton_var, value=3)
     radiobuton_efectivo_transferencia.grid(row=13, column=1, padx=10, pady=10)
 
     
     radiobuton_transferencia = ttk.Radiobutton(root, text="Tranferencia", 
-                variable=radiobuton_var, value=3)
+                variable=radiobuton_var, value=2)
     radiobuton_transferencia.grid(row=13, column=2, padx=10, pady=10)
 
         

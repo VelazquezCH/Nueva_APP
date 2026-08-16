@@ -6,13 +6,13 @@ from datetime import datetime
 
 
 def obtener_conexion_db():
-    with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+    with sqlite3.connect("DB.db") as conn:
         cursor = conn.cursor()
     return conn
 
 
 def modificar():
-    with sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db") as conn:
+    with sqlite3.connect("DB.db") as conn:
         cursor = conn.cursor()
         cursor.execute("UPDATE stock SET cantidad = cantidad-1 WHERE ID_producto = 3")
         conn.commit()
@@ -25,6 +25,7 @@ def nombre_tabla():
     print(columnas)
 
 def consulta(cod):
+    """devuelve ID_stock, ID_producto, cantidad"""
     conn = obtener_conexion_db()
     cursor = conn.cursor()
     # conn = sqlite3.connect("D:\\proyecto\\Nueva_APP\\DB.db")
@@ -57,24 +58,23 @@ def info_tabla(tabla):
         print(col)
 
 #.schema nombre_de_tu_tabla, Esto imprime la sentencia CREATE TABLE original con la definicion de cada columna
-def insert_venta(fecha_hora, medio_pago, total):    
-    conn = sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db")
+
+
+def insert_venta(fecha_hora, medio_pago, total, efectivo, transferencia ):    
+    conn = sqlite3.connect("DB.db")
     cursor = conn.cursor()
-    cursor.execute("INSERT INTO venta('fecha', 'medio_pago', 'total') values(?, ?, ?)", (fecha_hora, medio_pago, total))
+    cursor.execute("INSERT INTO venta('fecha', 'medio_pago', 'total', 'efectivo', 'transferencia') values(?, ?, ?, ?, ?)", (fecha_hora, medio_pago, total, efectivo, transferencia))
     ultimo_id = cursor.lastrowid #En este caso devuelve el id de la ultima ejecucion.
     conn.commit()
-    cursor.close()
     conn.close()
     print(f"El ID de la venta creada es: {ultimo_id}")
     return ultimo_id
 
 def venta_producto(ID_venta, ID_producto, cantidad, precio):
-    """hice este codigo para probrar el commit usando la funcion obtener_conexion_db()"""
     conn = obtener_conexion_db()
     cursor = conn.cursor()
     cursor.execute("INSERT INTO venta_producto ('ID_venta', 'ID_producto', 'cantidad', 'precio') VALUES (?,?,?,?);",(ID_venta,ID_producto, cantidad, precio))
     conn.commit()
-    cursor.close()
     conn.close()
 
 def reduccion_stock(ID_producto, cantidad):#ID_stock ID_producto, cantidad
@@ -83,7 +83,23 @@ def reduccion_stock(ID_producto, cantidad):#ID_stock ID_producto, cantidad
     cursor.execute(f"UPDATE stock SET cantidad = cantidad - {cantidad} WHERE ID_producto = {ID_producto}")
     conn.commit()
     conn.close()
-    
+
+
+def modificar_stock(cod, cantidad):
+     with sqlite3.connect("DB.db") as conn:
+        fecha_hora = datetime.now()
+        cursor = conn.cursor()
+        cursor.execute("SELECT ID_producto FROM productos WHERE ID_stock = ?", (cod,))
+        id_generado = cursor.fetchone()
+        print(id_generado)
+        # cursor.execute("UPDATE stock SET cantidad = ? WHERE ID_producto = (SELECT ID_producto FROM productos WHERE codigo = ?);",(cantidad,cod))
+        # cursor.execute("INSERT INTO movimiento_stock (ID_producto, fecha, cantidad) VALUES (?, ?, ?);", 
+        #                (id_generado, fecha_hora, cantidad))
+
+
+
+modificar_stock(9,30)
+print(consulta(9))
 
     # conn = obtener_conexion_db()
     # cursor = conn.cursor()
@@ -94,17 +110,17 @@ def reduccion_stock(ID_producto, cantidad):#ID_stock ID_producto, cantidad
     # print(venta)
     # conn.commit()
 
-    pass
+    
 
 
 
 
 
 
-#print(consulta(3))
+# print(consulta(3))
 # nombre_de_tablas()
 # info_tabla("stock")
-fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+# fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 # venta_producto(fecha_hora,1, 1234, 123)
 #insert_venta(fecha_hora,1,1234.34)
 # conn = sqlite3.connect("/home/v6936c/Documentos/Trabajos/Nueva_APP/DB.db")
@@ -113,6 +129,6 @@ fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 # conn.commit()
 # cursor.close()
 # conn.close()
-reduccion_stock(9,2)
+# reduccion_stock(9,2)
 
 
